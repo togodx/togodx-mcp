@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require_relative "../tool_helpers"
+require_relative "../skill_store"
 
 module TogodxMcp
   module Tools
@@ -29,7 +30,7 @@ module TogodxMcp
 
       input_schema(properties: {})
 
-      GUIDE = <<~GUIDE
+      BASE_GUIDE = <<~GUIDE
         # TogoDX MCP Usage Guide
 
         ## What this server does
@@ -43,18 +44,6 @@ module TogodxMcp
         - Return the result table to the LLM so it can interpret/summarize for the user.
         - build_share_link: a URL that opens the same view in the web UI to share with people.
         - export_preset: a JSON file the user can upload to the web UI (Conditions JSON).
-
-        ## filters vs annotations
-        - filters: conditions that narrow the result set (AND across filters, OR within nodes).
-        - annotations: attributes shown as Projection columns without narrowing the set.
-
-        ## Choosing dataset
-        - dataset is the primary-key dataset the result rows are keyed on (one per condition),
-          e.g. uniprot for a list of proteins or ensembl_gene for a list of genes.
-        - Pick it by what the user wants listed. Each attribute reports its own dataset in the
-          search_attributes / get_attribute output; use that as the hint.
-        - filters and annotations may mix attributes from other datasets; TogoDX bridges them,
-          so the condition dataset need not match every attribute's dataset.
 
         ## Tools
         Discovery
@@ -81,16 +70,6 @@ module TogodxMcp
         - build_share_link: build a URL that opens the conditions in the web UI.
         - export_preset: write the preset JSON to a file with upload instructions.
 
-        ## Recommended flow
-        1. search_attributes (confirm candidates with the user)
-        2. breakdown / suggest_nodes / resolve_nodes to ground node IDs
-        3. convert_ids / locate_ids if the user brings their own IDs
-        4. build_preset
-        5. preview_aggregate (sanity-check the count)
-        6. run_preset to get the final result table for the LLM to interpret
-        7. Always also call build_share_link and present the URL so the user can open the
-           same conditions in the web UI; offer export_preset for an uploadable JSON file
-
         ## Value formats (important)
         - build_preset takes filters/annotations/queries as NATIVE JSON arrays/objects.
         - preview_aggregate, get_dataframe, locate_ids take filters/annotations/queries
@@ -102,24 +81,8 @@ module TogodxMcp
           count is always the total and ids_truncated says whether IDs were cut.
         - run_preset accepts the build_preset output or a bare condition object.
         - get_dataframe resolves matching IDs itself; queries may be '[]'.
-        - resolve_nodes ranks exact/prefix label matches and human terms first; still check that
-          the recommended label really is what the user meant. Abbreviations (e.g. "GIST") may
-          match unrelated synonyms, so resolve the full name instead.
-
-        ## Chaining steps (e.g. "compounds that target proteins related to a disease")
-        A single condition cannot express "disease -> its proteins -> compounds targeting
-        them": TogoDX bridges datasets on its own fixed route (disease -> compound may go
-        via drug indication, not via targets). Chain the steps explicitly instead:
-        1. preview_aggregate the first condition with id_limit: 0 to get every matching ID.
-        2. convert_ids with a TogoID route to the next dataset (e.g. uniprot,chembl_target,chembl_compound).
-        3. build_preset / run_preset on the next dataset with the converted IDs as queries, plus any
-           further filters (filters AND queries). Presets and share links need at least one
-           filter, so keep one narrowing filter in this step.
-        4. Tell the user the result was chained, and say which route was used. The share link
-           carries only the final step (with the converted IDs as queries).
-        Example: GIST proteins (uniprot, disease_diseases_mondo c__0011719) ->
-        route uniprot,chembl_target,chembl_compound -> chembl_compound queries plus
-        compound_drug_development_phase_chembl ["4.0"] for approved drugs.
+        - resolve_nodes ranks exact/prefix label matches and human terms first.
+        - convert_ids takes report: "pair" to return [source, target] pairs.
 
         ## Rules
         - Always ground node IDs in API responses; never invent them.
@@ -130,7 +93,31 @@ module TogodxMcp
         - The condition always keeps filters, annotations, and queries keys; empty ones
           stay as [] rather than being dropped.
         - attributeSet is fixed to all attributes from the catalog.
+
+        # Workflows
+        The sections below are the bodies of this server's skills (skill://togodx-query,
+        skill://togodx-chain, skill://togodx-map-ids), included here for clients that do
+        not load skills. Where they mention references/attributes.md, use list_categories
+        and search_attributes instead.
       GUIDE
+
+      # Skill files appended to the guide, in order. The guide is built from them
+      # so clients without skill support get the same workflows.
+      SKILL_FILES = %w[
+        togodx-query/SKILL.md
+        togodx-query/references/grounding.md
+        togodx-chain/SKILL.md
+        togodx-map-ids/SKILL.md
+      ].freeze
+
+      # A skill file without its frontmatter, headings demoted one level.
+      def self.skill_section(path)
+        text = File.read(File.join(SkillStore::ROOT, path), encoding: "UTF-8")
+        text = text.sub(/\A---\s*\n.*?\n---\s*\n/m, "")
+        text.gsub(/^(#+ )/, "#\\1").strip
+      end
+
+      GUIDE = ([BASE_GUIDE] + SKILL_FILES.map { |path| skill_section(path) }).join("\n\n") + "\n"
 
       def self.call(server_context: nil)
         ToolHelpers.text_response(GUIDE)

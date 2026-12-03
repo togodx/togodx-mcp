@@ -160,6 +160,18 @@ HTTP 関連の環境変数:
 | `build_share_link` | プリセットを反映した TogoDX/Human の共有 URL を生成 |
 | `run_preset` | プリセットを end-to-end 実行（aggregate → dataframe）し最終結果テーブルを取得 |
 
+## MCP スキル
+
+作業手順をまとめたスキルも MCP で配信しています（[SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension)、拡張 `io.modelcontextprotocol/skills`）。`skills/list`・`skills/get` に対応し、各ファイルを `skill://` リソースとして公開します。対応クライアントは、必要なときだけスキルを読み込みます。
+
+| スキル | 用途 |
+|---|---|
+| `togodx-query` | 基本の流れ：属性 → ノード ID → condition → 結果表と共有リンク。ノード ID 確定の注意点と、カタログから生成した属性一覧を含む |
+| `togodx-chain` | TogoID を介してデータセットをまたぐ段階的な絞り込み（例：疾患 → タンパク質 → 化合物） |
+| `togodx-map-ids` | ユーザーが持ってきた ID リストを扱う |
+
+スキルのファイルは `lib/togodx_mcp/skills/` にあります。`togodx_usage_guide` も同じファイルから組み立てているので、スキル非対応のクライアントでも同じ手順を読めます。
+
 ## 典型的なワークフロー
 
 ユーザが次のように依頼した場合:

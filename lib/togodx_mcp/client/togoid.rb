@@ -10,16 +10,13 @@ module TogodxMcp
         @http = HttpClient.new(base_url: base_url)
       end
 
-      def convert(ids:, route:)
+      # report: "target" (default, a flat list of converted IDs) or "pair"
+      # ([source, target] pairs, so unconverted inputs can be found).
+      def convert(ids:, route:, report: nil)
         id_list = Array(ids).flat_map { |id| id.to_s.split(/[,\s]+/) }.reject(&:empty?)
-        @http.get(
-          "/convert",
-          params: {
-            "ids" => id_list.join(","),
-            "route" => route,
-            "format" => "json",
-          }
-        )
+        params = { "ids" => id_list.join(","), "route" => route, "format" => "json" }
+        params["report"] = report if report
+        @http.get("/convert", params: params)
       end
     end
   end
