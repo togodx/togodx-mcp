@@ -3,7 +3,7 @@
 require "json"
 require "open3"
 
-task default: %i[test smoke]
+task default: %i[test skills smoke]
 
 desc "Run lightweight smoke checks against live APIs"
 task :smoke do
@@ -27,6 +27,30 @@ task :smoke do
   raise "preset must be an array" unless preset.is_a?(Array)
 
   puts "smoke: ok (#{catalog.all_attribute_ids.length} attributes)"
+end
+
+desc "Check the skills served over MCP (SEP-2640): listing, digests and reads"
+task :skills do
+  require "digest"
+  require "mcp"
+  require_relative "lib/togodx_mcp"
+
+  store = TogodxMcp::SkillStore.new(generated: { TogodxMcp::Server::ATTRIBUTES_PATH => "# attributes\n" })
+  skills = store.list.fetch(:skills)
+  raise "no skills found" if skills.empty?
+
+  skills.each do |skill|
+    raise "#{skill[:uri]}: get failed" unless store.get(skill[:uri])
+
+    skill[:resources].each do |resource|
+      text = store.read(resource[:uri])&.first&.fetch(:text)
+      raise "#{resource[:uri]}: unreadable" unless text
+      raise "#{resource[:uri]}: digest mismatch" unless "sha256:#{Digest::SHA256.hexdigest(text)}" == resource[:digest]
+    end
+  end
+  raise "unknown skill must not resolve" if store.get("skill://nope/SKILL.md")
+
+  puts "skills: ok (#{skills.map { |s| s[:frontmatter]['name'] }.join(', ')})"
 end
 
 desc "Send initialize and tools/list to the MCP server"

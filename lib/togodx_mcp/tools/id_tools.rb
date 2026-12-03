@@ -20,13 +20,19 @@ module TogodxMcp
             type: "string",
             description: "Conversion route such as ncbigene,ensembl_gene or hgnc,uniprot",
           },
+          report: {
+            type: "string",
+            enum: %w[target pair],
+            description: "target (default): flat list of converted IDs. pair: [source, target] " \
+                         "pairs, so inputs that did not convert can be reported.",
+          },
         },
         required: %w[ids route]
       )
 
-      def self.call(ids:, route:, server_context: nil)
+      def self.call(ids:, route:, report: nil, server_context: nil)
         ctx = ToolHelpers.context!(server_context)
-        result = ctx[:togoid].convert(ids: ids, route: route)
+        result = ctx[:togoid].convert(ids: ids, route: route, report: report)
         ToolHelpers.json_response(result)
       rescue StandardError => e
         ToolHelpers.error_response(e)

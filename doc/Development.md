@@ -193,6 +193,15 @@ printf '%s\n' \
 
 Note: the `mcp` gem rejects `required: []` in input schemas — omit `required` when there are no required fields.
 
+## Editing Skills
+
+Skills served over MCP live in `lib/togodx_mcp/skills/<name>/` (`SKILL.md` plus supporting files). `SkillStore` serves them and computes digests at startup.
+
+- The frontmatter `name` must equal the directory name (lowercase letters, digits, hyphens); `description` is required.
+- `togodx-query/references/attributes.md` is generated from the catalog at startup; do not add it as a file.
+- `togodx_usage_guide` appends the skill files listed in `UsageGuide::SKILL_FILES`; add new skills there too.
+- `rake skills` checks listing, reads and digests.
+
 ## Known Limitations
 
 - **UI auto-upload** — not implemented; use `export_preset` and manual JSON upload in TogoDX.

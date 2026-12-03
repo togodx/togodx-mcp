@@ -187,6 +187,15 @@ printf '%s\n' \
 
 注意: `mcp` gem は `required: []` を拒否するため、必須パラメータがない場合は `required` キー自体を省略すること。
 
+## スキルの編集
+
+MCP で配信するスキルは `lib/togodx_mcp/skills/<name>/` にあります（`SKILL.md` と付属ファイル）。`SkillStore` が起動時に読み込み、digest を計算して配信します。
+
+- frontmatter の `name` はディレクトリ名と同じにする（英小文字・数字・ハイフン）。`description` は必須。
+- `togodx-query/references/attributes.md` は起動時にカタログから生成するので、ファイルとして追加しない。
+- `togodx_usage_guide` は `UsageGuide::SKILL_FILES` に並べたスキルのファイルを末尾に連結する。スキルを増やしたらここにも追加する。
+- `rake skills` で一覧・読み出し・digest を確認できる。
+
 ## 既知の制限
 
 - **UI 自動アップロード** — 未実装。`export_preset` で JSON を出力し、TogoDX UI から手動アップロードする。

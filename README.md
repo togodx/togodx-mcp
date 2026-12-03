@@ -163,6 +163,18 @@ Call **`togodx_usage_guide`** first in every conversation.
 | `build_share_link` | Build a shareable TogoDX/Human URL that opens the UI with the preset applied |
 | `run_preset` | Run a preset end-to-end (aggregate → dataframe) and return the final result table |
 
+## MCP Skills
+
+The server also serves workflow skills over MCP ([SEP-2640](https://modelcontextprotocol.io/seps/2640-skills-extension), extension `io.modelcontextprotocol/skills`): `skills/list`, `skills/get`, and each file as a `skill://` resource. Clients that support the extension load a skill only when a request needs it.
+
+| Skill | Use |
+|---|---|
+| `togodx-query` | Base workflow: attributes → node IDs → condition → result table and share link. Includes a grounding guide and the attribute list generated from the live catalog |
+| `togodx-chain` | Chain conditions across datasets through TogoID (e.g. disease → proteins → compounds) |
+| `togodx-map-ids` | Work with the user's own ID lists |
+
+Skill files live in `lib/togodx_mcp/skills/`. `togodx_usage_guide` is built from the same files, so clients without skill support get the same workflows.
+
 ## Typical Workflow
 
 A user asks:
